@@ -1,0 +1,398 @@
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,pdfcreator={},pdfproducer={}]{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\rcr}{\overline{\mathrm{cr}}}
+\newcommand{\crnum}{\mathrm{cr}}
+\newcommand{\nubar}{\overline{\nu}^{*}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+
+\title{An Explicit Improvement on the Asymptotic Lower Bound for the\\
+Rectilinear Crossing Number of \texorpdfstring{$K_n$}{Kn}}
+
+\author{Brian Daley\\
+\small Egra \\
+\small \texttt{brian@egra.ai}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\overline{\nu}^* = \lim_{n \to \infty} \overline{\mathrm{cr}}(K_n)/\binom{n}{4}$ denote the asymptotic rectilinear crossing number constant of the complete graph $K_n$. The standing explicit published lower bound is $\overline{\nu}^* \ge 277/729 = 0.3799725651577503\ldots$, established by \'Abrego, Cetina, Fern\'andez-Merchant, Lea\~nos, and Salazar (2012). While a qualitative strict improvement $\overline{\nu}^* > 277/729$ already follows by combining Dey's (1998) range $k$-set bound with the 2012 profile, no sharper explicit constant appears in the literature. We establish the unconditional explicit lower bound
+\[
+\overline{\nu}^* \;\ge\; \frac{N_{\mathrm{GD}}}{D_{\mathrm{GD}}} \;=\; 0.3799726289794419\ldots \;>\; \frac{277}{729},
+\]
+improving upon $277/729$ by $+6.38216915\ldots \times 10^{-8}$, where $N_{\mathrm{GD}}$ and $D_{\mathrm{GD}}$ are explicit $130$-digit integers given in Theorem~\ref{thm:main}. The proof restricts to odd $n$ (requiring only the classical non-halving $k$-edge crossing-degree identities of Andrzejak et al.\ and Wagner), sums them over the central band $B_k(P)$ to obtain an exact triangular-kernel crossing-degree identity, applies the Crossing Lemma constant $648/17689$ obtained in Theorem~17 and its proof (pp.~33:13--33:14) of B\"ungener, Franz, Kaufmann, and Pfister (GD~2026) to derive a nonlinear differential inequality near the halving level, and certifies a cubic polynomial subsolution via exact integer Bernstein-basis positivity at a rational-square cutoff $t_0 = (115/307)^2$ where the square-root tail of \'Abrego et al.\ becomes rational. Companion explicit bounds for B\"ungener--Kaufmann's $1500/41209$, Ackerman's $1/29$, and the elementary $1/64$ Crossing Lemma are also proved. All exact integer Bernstein identities, concrete finite-geometric instances (including $k=-1$), discrete Abel summation, and final rational comparisons are independently checked in standalone zero-import Lean~4.35.0 and an exact rational Python verifier.
+\end{abstract}
+
+\section{Introduction}
+
+For $n \ge 4$, the \emph{rectilinear crossing number} $\rcr(K_n)$ is the minimum number of pairwise edge crossings in a straight-line drawing of the complete graph $K_n$ in $\R^2$ whose vertices are in general position (no three collinear). By an averaging argument of Scheinerman and Wilf~\cite{SW94}, the normalized ratio $\rcr(K_n)/\binom{n}{4}$ is non-decreasing in $n$ and bounded above by $1$, so the asymptotic constant
+\[
+\nubar \;:=\; \lim_{n \to \infty} \frac{\rcr(K_n)}{\binom{n}{4}}
+\]
+exists. Determining $\nubar$ is a central open problem in discrete geometry.
+
+Following the fundamental identity expressing $\rcr(P)$ in terms of $(\le k)$-edges discovered independently by Lov\'asz, Vesztergombi, Wagner, and Welzl~\cite{LVWW04} and \'Abrego and Fern\'andez-Merchant~\cite{AFM05}, asymptotic lower bounds progressed through three main milestones:
+\begin{itemize}[leftmargin=2em]
+    \item $\nubar \ge 3/8 = 0.375$ (\cite{LVWW04,AFM05}), using $E_{\le k}(P) \ge 3\binom{k+2}{2}$;
+    \item $\nubar \ge 41/108 = 0.3796296296\ldots$ (Aichholzer--Garc\'ia--Orden--Ramos~\cite{AGOR07} and \'Abrego--Balogh--Fern\'andez-Merchant--Lea\~nos--Salazar~\cite{ABFMLS08}, following the $0.37553\ldots$ improvement of Balogh--Salazar~\cite{BS06}), using the additional quadratic term $+3\binom{k - \lfloor n/3\rfloor + 2}{2}$ for $k \ge \lfloor n/3\rfloor$;
+    \item $\nubar \ge 277/729 = 0.3799725651577503\ldots$ (\'Abrego, Cetina, Fern\'andez-Merchant, Lea\~nos, and Salazar~\cite{AFMLS12}, Corollary~3 and Theorem~3), using the universal profile
+    \begin{equation}\label{eq:afmls-profile}
+        A(x) \;=\;
+        \begin{cases}
+            \tfrac{3}{2}x^2, & 0 \le x \le \tfrac{1}{3}, \\[3pt]
+            \tfrac{3}{2}x^2 + \tfrac{3}{2}\bigl(x - \tfrac{1}{3}\bigr)^2, & \tfrac{1}{3} \le x \le \tfrac{4}{9}, \\[3pt]
+            \tfrac{1}{2} - \tfrac{5}{9}\sqrt{1 - 2x}, & \tfrac{4}{9} \le x \le \tfrac{1}{2}.
+        \end{cases}
+    \end{equation}
+\end{itemize}
+On the upper-bound side, the standing explicit published benchmark is
+\[
+\nubar \;\le\; \frac{43317371729896}{113858494707069} \;=\; 0.3804491868730687\ldots,
+\]
+established by Aichholzer, Duque, Fabila-Monroy, Garc\'ia-Quintero, and Hidalgo-Toscano~\cite{ADFGHT20} via a $2{,}643$-vertex seed.
+
+\paragraph{Qualitative vs.\ explicit improvement.}
+Near the halving level ($s := 1 - 2x \to 0^+$), the profile~\eqref{eq:afmls-profile} leaves a deficit $\frac{1}{2} - A\bigl(\frac{1-s}{2}\bigr) = \frac{5}{9}s^{1/2}$, whereas Dey's range $k$-set bound~\cite[Theorem~4.2]{Dey98} implies that the number of edges in the top $j$ levels is $O\bigl(n k^{1/3} j^{2/3}\bigr)$, hence $\frac{1}{2} - F\bigl(\frac{1-s}{2}\bigr) = O(s^{2/3})$. Since $s^{2/3} \ll s^{1/2}$ for sufficiently small $s > 0$, combining~\cite{Dey98} and~\cite{AFMLS12} already yields a \emph{qualitative} strict inequality $\nubar > 277/729$. To our knowledge, however, $277/729$ has remained the sharpest explicitly stated general asymptotic lower bound.
+
+\paragraph{Main result.}
+By combining the classical non-halving $k$-edge crossing-degree identities of Andrzejak, Aronov, Har-Peled, Seidel, and Welzl~\cite{AAHSW98} and Wagner~\cite{Wagner08} (summed over the central band $B_k(P)$ for odd $n$) with the Crossing Lemma of B\"ungener, Franz, Kaufmann, and Pfister~\cite[Theorem~17 and its proof, pp.~33:13--33:14]{BFKP26} (as well as B\"ungener--Kaufmann~\cite[Theorem~1; Theorem~7 in arXiv:2409.01733v2]{BK24}, Ackerman~\cite[Theorem~6]{Ack19}, and the elementary Crossing Lemma~\cite{ACNS82,Lei84}), we obtain a sharp nonlinear differential inequality near $s = 0$ and certify exact polynomial subsolutions via integer Bernstein coefficients. Throughout this manuscript, every truncated decimal expansion written with ``$\ldots$'' is strictly floor-truncated so that the displayed decimal is strictly less than the exact rational lower bound.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+The asymptotic rectilinear crossing number constant satisfies the unconditional explicit lower bound
+\begin{equation}\label{eq:main-bound}
+\nubar \;\ge\; \frac{N_{\mathrm{GD}}}{D_{\mathrm{GD}}} \;=\; 0.3799726289794419\ldots \;>\; \frac{277}{729} + 6.382169 \times 10^{-8},
+\end{equation}
+where $N_{\mathrm{GD}}$ and $D_{\mathrm{GD}}$ are the reduced $130$-digit integers
+\begin{align*}
+N_{\mathrm{GD}} &= 11216097111300137290350458697277788479721497246466001966657213540\\
+                &\quad\;\; 61959427023176043475249603563832221175266088153970549956524226707,\\
+D_{\mathrm{GD}} &= 29518171194133496655325576923443404016542758091133513165382751847\\
+                &\quad\;\; 80869132765209025673307038099160732384832471552522906022617022464.
+\end{align*}
+Applying the same framework to B\"ungener--Kaufmann's Crossing Lemma ($c_{\mathrm{CL}} = 41209/1500$), Ackerman's Crossing Lemma ($c_{\mathrm{CL}} = 29$), or the elementary Crossing Lemma ($c_{\mathrm{CL}} = 64$) yields the companion unconditional bounds listed in Table~\ref{tab:bounds}.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Unconditional explicit lower bounds strictly exceeding $277/729 = 0.3799725651577503\ldots$. Every bound uses odd $n$, the AFMLS profile $A(x)$~\cite{AFMLS12} on $[0,(1-s_0)/2]$, and a rational-square cutoff $t_0 = (p/q)^2$ ($s_0 = t_0^3 = (p/q)^6 \le 1/9$). Displayed decimals are strictly floor-truncated.}
+\label{tab:bounds}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Crossing Lemma ($c_{\mathrm{CL}}$) & $(C_{\mathrm{rat}},\, b_2,\, b_3)$ & $t_0$ & Lower bound on $\nubar$ & Gain vs.\ $277/729$ \\
+\midrule
+Elementary~\cite{ACNS82,Lei84} ($64$) & $(4,\,-\frac{1}{10},\,0)$ & $(7/25)^2$ & $0.3799725659686057\ldots$ & $+8.1085\times 10^{-10}$ \\[2pt]
+Ackerman~\cite{Ack19} ($29$) & $(\frac{9601}{3125},\,-\frac{59}{1000},\,\frac{15}{1000})$ & $(11/30)^2$ & $0.3799726117999288\ldots$ & $+4.6642\times 10^{-8}$ \\[2pt]
+B\"ungener--Kaufmann~\cite{BK24} ($\frac{41209}{1500}$) & $(\frac{603481}{200000},\,-\frac{5691}{100000},\,\frac{143}{10000})$ & $(37/99)^2$ & $0.3799726268988438\ldots$ & $+6.1741\times 10^{-8}$ \\[2pt]
+B\"ungener et al.~\cite{BFKP26} ($\frac{17689}{648}$) & $(\frac{3010991}{1000000},\,-\frac{1417}{25000},\,\frac{79}{5000})$ & $(115/307)^2$ & $\mathbf{0.3799726289794419\ldots}$ & $\mathbf{+6.3821\times 10^{-8}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\texorpdfstring{Odd-$n$}{Odd-n} Central-Band Crossing-Degree Identity}\label{sec:band}
+
+Let $P \subset \R^2$ be a set of \emph{odd} size $n = 2m + 1 \ge 5$ in general position. For each integer $0 \le j \le m - 1 = (n-3)/2$, let $G_j(P)$ be the undirected graph on vertex set $P$ whose edges are the \emph{$j$-edges} of $P$, i.e., segments $pq$ such that the line $\overline{pq}$ leaves $\min(\#H^+, \#H^-) = j$ points of $P \setminus \{p, q\}$ on the smaller open side. Because $n$ is odd, every edge of $K_n$ has a unique level $j \in \{0, \dots, (n-3)/2\}$ and there is no halving-edge parity exception.
+
+Write $e_j(P) := |E(G_j(P))|$, $E_{<j}(P) := \sum_{i=0}^{j-1} e_i(P)$, $E_{\le j}(P) := \sum_{i=0}^{j} e_i(P)$, and $d_j(v) := \deg_{G_j(P)}(v)$. Let $C_{jj}(P)$ count unordered proper crossing pairs of edges in $G_j(P)$, and for $j_1 < j_2$ let $C_{j_1 j_2}(P)$ count proper crossing pairs with one edge in $G_{j_1}(P)$ and one in $G_{j_2}(P)$.
+
+\begin{proposition}[Classical non-halving identities~\cite{AAHSW98,Wagner08}]\label{prop:classical}
+For every general-position set $P \subset \R^2$ of odd size $n \ge 5$, all $0 \le j_1 \le (n-3)/2$ in~\eqref{eq:id1}, and all $0 \le j_1 < j_2 \le (n-3)/2$ in~\eqref{eq:id2},
+\begin{align}
+C_{j_1 j_1}(P) + \frac{1}{8}\sum_{v \in P} d_{j_1}(v)^2 &= E_{<j_1}(P) + \frac{1}{2}e_{j_1}(P), \label{eq:id1}\\
+C_{j_1 j_2}(P) + \frac{1}{4}\sum_{v \in P} d_{j_1}(v)d_{j_2}(v) &= 2E_{<j_1}(P) + e_{j_1}(P). \label{eq:id2}
+\end{align}
+\end{proposition}
+
+\begin{remark}[Completeness of the continuous-motion proof for odd $n$]
+Equations~\eqref{eq:id1}--\eqref{eq:id2} are exact undirected-degree expansions of the classical directed-degree identities of Andrzejak et al.~\cite[Section~2]{AAHSW98} and Wagner~\cite{Wagner08} (using $\sum_v d_j(v) = 2e_j$ and the fact that every $d_j(v)$ is even for $j < (n-2)/2$). In a generic homotopy from $P$ to a convex $n$-gon via isolated single-collinearity triangle flips (where vertex $b$ crosses open segment $ac$, whose supporting line separates $P \setminus \{a,b,c\}$ into $r$ points in the open half-plane $H^-$ and $n-3-r$ points in $H^+$ with $r \le n-3-r$), let $U_j$ (resp.\ $D_j$) denote the number of $j$-edges $bx$ immediately before the flip with $x \in H^+$ (resp.\ $x \in H^-$), and let $L(\theta)$ denote the number of points of $P \setminus \{b\}$ strictly to the left of the directed line through $b$ at angle $\theta$ as it rotates counterclockwise from $\theta = 0^+$ (just past $b \to c$) to $\theta = \pi^-$ (just before $b \to a$). For odd $n$, there are two regimes:
+\begin{enumerate}[leftmargin=2em]
+    \item \emph{Non-balanced flip ($r < (n-3)/2$):} Here $r + 1 \le (n-3)/2$, edges $\{ab,bc\}$ and $ac$ swap between levels $r$ and $r+1$, and the sweep changes $L(\theta)$ from $L(0^+) = n-2-r$ to $L(\pi^-) = r+1$ in unit steps, yielding $U_j - D_j = 2\cdot \mathbf{1}_{j \ge r+1}$ for all $j \le (n-3)/2$. Each resulting algebraic flip update preserves~\eqref{eq:id1}--\eqref{eq:id2}.
+    \item \emph{Odd balanced flip ($r = (n-3)/2$):} Here $n = 2r + 3$, so $n - 2 - r = r + 1$ and $\min(r, n-2-r) = \min(r+1, n-3-r) = r$. All three triangle edges $\{ab,bc,ac\}$ remain at level $r$ before and after the flip. The radial walk begins and ends at $L(0^+) = L(\pi^-) = r+1$, whence $U_j = D_j$ for every level $j$; consequently all vertex degrees, level counts, and crossing counts are invariant.
+\end{enumerate}
+\end{remark}
+
+For each integer $-1 \le k \le (n-3)/2$, define the \emph{central band} $B_k(P) := \bigcup_{j = k+1}^{(n-3)/2} G_j(P)$ of all $> k$-edges of $P$, with vertex degrees $d_{B_k}(v) = \sum_{j = k+1}^{(n-3)/2} d_j(v)$ and proper crossing-pair count $\crnum_P(B_k) := \sum_{k < j_1 \le j_2 \le (n-3)/2} C_{j_1 j_2}(P)$.
+
+\begin{lemma}[Odd-$n$ central-band crossing-degree identity]\label{lem:band}
+For every general-position set $P \subset \R^2$ of odd size $n \ge 5$ and every $-1 \le k \le (n-3)/2$,
+\begin{equation}\label{eq:band}
+\crnum_P(B_k) + \frac{1}{8}\sum_{v \in P} d_{B_k}(v)^2
+\;=\; \sum_{j = k+1}^{(n-3)/2} (n - 2j - 2)\left(E_{<j}(P) + \frac{1}{2}e_j(P)\right)
+\;=\;: R_k(P).
+\end{equation}
+In particular, $\crnum(B_k) \le \crnum_P(B_k) \le R_k(P)$, where $\crnum(B_k)$ is the abstract graph crossing number of the simple graph $B_k(P)$.
+\end{lemma}
+
+\begin{proof}
+Sum~\eqref{eq:id1} over all $k+1 \le j_1 \le (n-3)/2$ and~\eqref{eq:id2} over all $k+1 \le j_1 < j_2 \le (n-3)/2$. On the left-hand side, the crossing terms sum to $\crnum_P(B_k)$, while the degree terms collapse into a single perfect square:
+\[
+\sum_{j_1} \frac{1}{8} d_{j_1}(v)^2 + \sum_{j_1 < j_2} \frac{1}{4} d_{j_1}(v)d_{j_2}(v)
+\;=\; \frac{1}{8}\Bigl(\sum_{j > k} d_j(v)\Bigr)^2
+\;=\; \frac{1}{8}d_{B_k}(v)^2.
+\]
+On the right-hand side, each $j \in \{k+1, \dots, (n-3)/2\}$ appears once in~\eqref{eq:id1} with coefficient $1$ and $(n-3)/2 - j$ times as the smaller index in~\eqref{eq:id2} with coefficient $2$, giving total weight
+\[
+1 + 2\left(\frac{n-3}{2} - j\right) \;=\; n - 2j - 2.
+\]
+This proves~\eqref{eq:band}. Dropping the non-negative degree sum yields $\crnum_P(B_k) \le R_k(P)$. Finally, $B_k(P)$ is a simple subgraph of $K_n$ drawn with straight segments; if three or more segments concur at an interior point, perturbing them slightly inside an arbitrarily small disk around each concurrence produces a simple drawing with at most $\crnum_P(B_k)$ crossings, so $\crnum(B_k) \le \crnum_P(B_k)$.
+\end{proof}
+
+Note that at $k = -1$ we have $B_{-1}(P) = K_n$ and $d_{B_{-1}}(v) = n-1$, recovering the Lov\'asz--Vesztergombi--Wagner--Welzl / \'Abrego--Fern\'andez-Merchant crossing formula $\rcr(P) = R_{-1}(P) - \frac{1}{8}n(n-1)^2$.
+
+\section{Limiting Profile and Nonlinear Differential Inequality}\label{sec:ode}
+
+We invoke the Crossing Lemma in the all-density form: for every simple graph $G = (V, E)$ with $|V| = n$ and $|E| = m$,
+\begin{equation}\label{eq:cl}
+\crnum(G) \;\ge\; \frac{1}{c_{\mathrm{CL}}}\frac{m^3}{n^2} - \gamma\, n.
+\end{equation}
+Our primary input is B\"ungener, Franz, Kaufmann, and Pfister~\cite[Theorem~17 and its proof, pp.~33:13--33:14]{BFKP26} (Theorem~15 and its proof in arXiv:2505.24364v2): Theorem~17 states $\crnum(G) \ge \frac{1}{27.3}\frac{m^3}{n^2}$ for every simple graph $G$ with $n \ge 3$ vertices and $m \ge 7.39n$ edges, and its proof establishes the sharper exact constant $\frac{648}{17689}$ by combining the linear bound $\crnum(G) \ge 6m - \frac{266}{9}(n-2)$ with the probabilistic Crossing Lemma at vertex-retention probability $p = \frac{133n}{18m} \le 1$, giving
+\[
+\crnum(G) \;\ge\; \frac{6m}{p^2} - \frac{266n}{9p^3} \;=\; \frac{648}{17689}\frac{m^3}{n^2} \;\ge\; \frac{1}{27.3}\frac{m^3}{n^2}.
+\]
+Since $\frac{648}{17689}(7.39)^3 = 14.784\ldots < 15$, inequality~\eqref{eq:cl} holds unconditionally for all simple graphs with $c_{\mathrm{CL}} = 17689/648$ and $\gamma = 15$. The same all-density form holds with $c_{\mathrm{CL}} = 41209/1500$, $\gamma = 54791/41209$ by B\"ungener and Kaufmann~\cite[Theorem~1]{BK24} (Theorem~7 in arXiv:2409.01733v2), $c_{\mathrm{CL}} = 29$, $\gamma = 35/29$ by Ackerman~\cite[Theorem~6]{Ack19}, and $c_{\mathrm{CL}} = 64$, $\gamma = 1$ by the elementary probabilistic Crossing Lemma~\cite{ACNS82,Lei84} (if $m \ge 4n$ then $\crnum(G) \ge m^3/(64n^2)$, while if $m < 4n$ then $m^3/(64n^2) < n$).
+
+\begin{proposition}[Limiting integral-differential inequality]\label{prop:limit-ineq}
+For any $(c_{\mathrm{CL}}, \gamma)$ satisfying~\eqref{eq:cl}, there exists a non-decreasing function $F : [0, 1/2] \to [0, 1/2]$ such that:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+    \item $\nubar = 24 \int_0^{1/2} (1 - 2y)\,F(y)\,dy$;
+    \item $F(x) \ge A(x)$ for every $x \in [0, 1/2]$, where $A(x)$ is the AFMLS profile~\eqref{eq:afmls-profile};
+    \item for every $x \in [0, 1/2]$,
+    \begin{equation}\label{eq:int-ineq}
+        \int_x^{1/2} (1 - 2y)\,F(y)\,dy \;\ge\; \frac{1}{c_{\mathrm{CL}}}\left(\frac{1}{2} - F(x)\right)^3.
+    \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For each odd $n = 2m+1 \ge 5$, choose a general-position $n$-point set $P_n$ achieving $\rcr(P_n) = \rcr(K_n)$, and define the non-decreasing step function $F_n : [0, 1/2] \to [0, 1/2]$ by $F_n(x) := E_{\le \min(\lfloor xn \rfloor, m-1)}(P_n)/n^2$ for $x < 1/2$ (with $E_{\le -1} := 0$) and $F_n(1/2) := \frac{1}{2}$. By Helly's selection theorem, a subsequence $(F_{n_\ell})_{\ell \ge 1}$ converges pointwise everywhere on $[0, 1/2]$ to a non-decreasing function $F : [0, 1/2] \to [0, 1/2]$.
+
+Since $\lim_{n\to\infty} \rcr(K_n)/\binom{n}{4} = \nubar$ exists, the odd subsequence converges to the same limit $\nubar$. From Lemma~\ref{lem:band} at $k = -1$, $\sum_{j=0}^{m-1} e_j(P_n) = \binom{n}{2}$, and $\frac{1}{8}n(n-1)^2 = O(n^3)$, we have
+\[
+\frac{\rcr(P_n)}{\binom{n}{4}}
+\;=\; \frac{24}{n^4}\sum_{j=0}^{m-1} (n - 2j - 2) E_{\le j}(P_n) + O(n^{-1})
+\;=\; 24 \int_0^{1/2} (1 - 2y)\,F_n(y)\,dy + O(n^{-1}).
+\]
+Bounded convergence along $(n_\ell)$ yields~(i).
+
+For~(ii), \'Abrego et al.~\cite[Corollary~3]{AFMLS12} prove that for every $n$-point set and every integer $k$ satisfying $\lceil (4n-11)/9 \rceil - 1 \le k \le (n-2)/2$,
+\[
+E_{\le k}(P_n) \;\ge\; \binom{n}{2} - \frac{5n^2 + 19n - 31}{9}\sqrt{1 - \frac{2k+2}{n}}.
+\]
+For every $x \in [4/9, 1/2)$ and sufficiently large odd $n$, $k_n := \min(\lfloor xn \rfloor, m-1)$ satisfies $\lceil (4n-11)/9 \rceil - 1 \le k_n \le (n-3)/2 < (n-2)/2$, so dividing by $n^2$ and letting $n_\ell \to \infty$ gives $F(x) \ge \frac{1}{2} - \frac{5}{9}\sqrt{1-2x} = A(x)$ on $[4/9, 1/2)$, while $F(1/2) = \frac{1}{2} = A(1/2)$. On $[0, 4/9)$, the classical bound $E_{\le k}(P_n) \ge 3\binom{k+2}{2} + 3\binom{k - \lfloor n/3\rfloor + 2}{2}_+ - O(n)$ (\cite{LVWW04,AGOR07,ABFMLS08}) similarly yields $F(x) \ge A(x)$. Hence $F(x) \ge A(x)$ for every $x \in [0, 1/2]$.
+
+For~(iii), fix $x \in [0, 1/2)$ and set $k_n := \lfloor xn \rfloor \le (n-3)/2$ for large odd $n$. The central band $B_{k_n}(P_n)$ has $m_n = \binom{n}{2} - E_{\le k_n}(P_n) = \bigl(\frac{1}{2} - F_n(x)\bigr)n^2 + O(n)$ edges. Combining Lemma~\ref{lem:band} with~\eqref{eq:cl} and dividing by $n^4$ yields
+\[
+\int_x^{1/2} (1 - 2y)\,F_n(y)\,dy + O(n^{-1})
+\;=\; \frac{R_{k_n}(P_n)}{n^4}
+\;\ge\; \frac{1}{c_{\mathrm{CL}}}\left(\frac{1}{2} - F_n(x)\right)^3 - O(n^{-1}).
+\]
+Passing to the limit along $(n_\ell)$ by bounded convergence gives~\eqref{eq:int-ineq} for all $x \in [0, 1/2)$, and $x = 1/2$ is trivial ($0 \ge 0$).
+\end{proof}
+
+Change variables to $s := 1 - 2x \in [0, 1]$ and define
+\[
+J(s) \;:=\; \int_{(1-s)/2}^{1/2} (1 - 2y)\,F(y)\,dy \;=\; \frac{1}{2}\int_0^s u\, F\!\left(\frac{1-u}{2}\right) du.
+\]
+Then $J$ is non-decreasing and absolutely continuous on $[0, 1]$ with $J(0) = 0$ and $J'(s) = \frac{1}{2}s\,F\bigl(\frac{1-s}{2}\bigr)$ almost everywhere. Inequality~\eqref{eq:int-ineq} gives $\frac{1}{2} - F\bigl(\frac{1-s}{2}\bigr) \le \bigl(c_{\mathrm{CL}} J(s)\bigr)^{1/3}$, hence for any rational $C_{\mathrm{rat}} \ge c_{\mathrm{CL}}^{1/3}$:
+\[
+J'(s) \;\ge\; \frac{1}{4}s - \frac{1}{2} C_{\mathrm{rat}}\, s\, J(s)^{1/3} \qquad \text{a.e.\ on } [0, 1].
+\]
+Substituting $s = t^3$ and setting $H(t) := J(t^3)$ (which is again absolutely continuous on $[0, 1]$ with $H(0) = 0$) removes the fractional power at $s = 0$:
+\begin{equation}\label{eq:ode-H}
+H'(t) \;\ge\; \Phi\bigl(t, H(t)\bigr) \;:=\; \frac{3}{4}t^5 - \frac{3}{2} C_{\mathrm{rat}}\, t^5 H(t)^{1/3}
+\qquad \text{a.e.\ on } [0, 1], \qquad H(0) = 0.
+\end{equation}
+
+\section{Elementary Comparison and Exact Bernstein Certificates}\label{sec:bernstein}
+
+Because $\Phi(t, y)$ is strictly decreasing in $y \ge 0$ for every $t > 0$, comparison against any smooth non-negative subsolution requires no external ODE existence or uniqueness theory.
+
+\begin{lemma}[Elementary polynomial subsolution comparison]\label{lem:comp}
+Let $C_{\mathrm{rat}} > 0$, $t_0 \in (0, 1]$, $u_0 := t_0^2$, and let $P(u) = \frac{1}{2} - \frac{C_{\mathrm{rat}}}{8}u + b_2 u^2 + b_3 u^3$ be a polynomial such that $P(u) > 0$ and
+\begin{equation}\label{eq:residual}
+R(u) \;:=\; \frac{1}{4} - \frac{C_{\mathrm{rat}}}{2}\,u P(u) - 2 P(u)^2\bigl(P(u) + u P'(u)\bigr) \;\ge\; 0
+\qquad \forall u \in [0, u_0].
+\end{equation}
+Then $H_{\mathrm{sub}}(t) := \bigl(t^2 P(t^2)\bigr)^3$ satisfies $H(t) \ge H_{\mathrm{sub}}(t)$ for every $t \in [0, t_0]$ and every absolutely continuous $H : [0, t_0] \to \R_{\ge 0}$ obeying~\eqref{eq:ode-H}. In particular, $J(t_0^3) = H(t_0) \ge t_0^6 P(t_0^2)^3$.
+\end{lemma}
+
+\begin{proof}
+Since $P(t^2) > 0$ on $[0, t_0]$, we have $H_{\mathrm{sub}}(0) = 0$, $H_{\mathrm{sub}}(t)^{1/3} = t^2 P(t^2)$, and by the chain rule,
+\[
+H_{\mathrm{sub}}'(t)
+\;=\; 3\bigl(t^2 P(t^2)\bigr)^2 \cdot 2t\bigl(P(t^2) + t^2 P'(t^2)\bigr)
+\;=\; 6 t^5 P(t^2)^2\bigl(P(t^2) + t^2 P'(t^2)\bigr).
+\]
+Comparing with $\Phi\bigl(t, H_{\mathrm{sub}}(t)\bigr) = \frac{3}{4}t^5 - \frac{3}{2} C_{\mathrm{rat}} t^7 P(t^2)$ gives the exact identity
+\[
+\Phi\bigl(t, H_{\mathrm{sub}}(t)\bigr) - H_{\mathrm{sub}}'(t) \;=\; 3 t^5 R(t^2) \;\ge\; 0 \qquad \forall t \in [0, t_0].
+\]
+Suppose for contradiction that $H(t_1) < H_{\mathrm{sub}}(t_1)$ for some $t_1 \in (0, t_0]$. Let $t_* := \sup\{t \in [0, t_1] : H(t) \ge H_{\mathrm{sub}}(t)\}$. By continuity and $H(0) = H_{\mathrm{sub}}(0) = 0$, we have $0 \le t_* < t_1$, $H(t_*) = H_{\mathrm{sub}}(t_*)$, and $0 \le H(t) < H_{\mathrm{sub}}(t)$ for all $t \in (t_*, t_1]$. On $(t_*, t_1]$, strict decrease of $y \mapsto \Phi(t, y)$ implies
+\[
+H'(t) \;\ge\; \Phi\bigl(t, H(t)\bigr) \;>\; \Phi\bigl(t, H_{\mathrm{sub}}(t)\bigr) \;\ge\; H_{\mathrm{sub}}'(t) \qquad \text{a.e.\ on } (t_*, t_1].
+\]
+Integrating the absolutely continuous function $H - H_{\mathrm{sub}}$ over $[t_*, t_1]$ yields $H(t_1) - H_{\mathrm{sub}}(t_1) = \int_{t_*}^{t_1} (H' - H_{\mathrm{sub}}')\,dt > 0$, contradicting $H(t_1) < H_{\mathrm{sub}}(t_1)$.
+\end{proof}
+
+\paragraph{Rational-square cutoffs and exact Bernstein positivity.}
+Because $P(0) = \frac{1}{2}$ and $P'(0) = -\frac{C_{\mathrm{rat}}}{8}$, the residual $R(u)$ vanishes to order two at $u = 0$: $R(u) = u^2 Q(u)$ with $\deg Q \le 7$ (for $\deg P = 3$) or $\deg Q = 4$ (for $\deg P = 2$). Substituting $u = u_0 \frac{\alpha}{\alpha + \beta}$ with $\alpha + \beta \ne 0$ clears denominators into homogeneous integer polynomial identities in $\Z[\alpha, \beta]$:
+\begin{align*}
+M(\alpha+\beta)^d P\!\left(u_0\frac{\alpha}{\alpha+\beta}\right) &= \sum_{k=0}^{d} c_k \alpha^k \beta^{d-k},\\
+4 M^3 (\alpha+\beta)^{3d} R\!\left(u_0\frac{\alpha}{\alpha+\beta}\right) &= g\,\alpha^2 \sum_{k=0}^{3d-2} r_k \alpha^k \beta^{3d-2-k}.
+\end{align*}
+Because both equations are algebraic identities in $\Z[\alpha, \beta]$, they hold identically in $\R[\alpha, \beta]$. Whenever $c_k > 0$ for all $k$ and $g > 0$, $r_k \ge 0$ for all $k$, substituting real $\alpha = u \ge 0$ and $\beta = u_0 - u \ge 0$ (so $\alpha + \beta = u_0 > 0$) directly gives $P(u) > 0$ and $R(u) \ge 0$ for every real $u \in [0, u_0]$.
+
+Finally, on $[0, 1/2]$ the full AFMLS weighted integral equals~\cite[Theorem~3]{AFMLS12}
+\[
+24 \int_0^{1/2} (1 - 2y)\,A(y)\,dy \;=\; \frac{277}{729},
+\]
+and for $s_0 = 1 - 2x_0 \in [0, 1/9]$ (i.e., $x_0 \in [4/9, 1/2]$) the truncated AFMLS tail integral is
+\[
+24 J_A(s_0) \;=\; 12 \int_0^{s_0} u\left(\frac{1}{2} - \frac{5}{9}\sqrt{u}\right) du \;=\; 3 s_0^2 - \frac{8}{3} s_0^{5/2}.
+\]
+Choosing a \emph{rational-square cutoff} $t_0 = (p/q)^2$ with $s_0 = t_0^3 = (p/q)^6 \le 1/9$ makes $s_0^{5/2} = (p/q)^{15}$ exact rational. Splitting Proposition~\ref{prop:limit-ineq}(i) at $x_0 = (1 - s_0)/2$, retaining $F \ge A$ on the prefix $[0, x_0]$, and applying Lemma~\ref{lem:comp} on $[x_0, 1/2]$ yields the exact rational lower bound
+\begin{equation}\label{eq:final-formula}
+\nubar \;\ge\; \frac{277}{729} + 24\left(\frac{p}{q}\right)^{12} P\!\left(\frac{p^4}{q^4}\right)^3 - 3\left(\frac{p}{q}\right)^{12} + \frac{8}{3}\left(\frac{p}{q}\right)^{15}.
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For the constant $c_{\mathrm{CL}} = 17689/648$ from B\"ungener, Franz, Kaufmann, and Pfister~\cite[Theorem~17 and its proof, pp.~33:13--33:14]{BFKP26}, set $C_{\mathrm{rat}} = 3010991/1000000$, $b_2 = -1417/25000$, $b_3 = 79/5000$, and $t_0 = (115/307)^2 = 13225/94249$, so $u_0 = 174900625/8882874001$. Then:
+\begin{enumerate}[leftmargin=2em]
+    \item $648 \cdot 3010991^3 > 17689 \cdot 1000000^3$, so $C_{\mathrm{rat}}^3 > c_{\mathrm{CL}}$;
+    \item $9 \cdot 115^6 = 20817546890625 < 837201991720249 = 307^6$, so $s_0 = (115/307)^6 < 1/9$;
+    \item with scaling integers
+    \begin{align*}
+    M &= 8971611839236504001923540761612800,\\
+    c_3 &= 4419124228482039227512741792285969,\\
+    g &= 1252975764496,
+    \end{align*}
+    all four integer Bernstein coefficients $c_0, \dots, c_3$ of $P$ are strictly positive (giving $P(u_0) = c_3/M$), and all eight integer Bernstein coefficients $r_0, \dots, r_7$ of $R(u) = u^2 Q(u)$ are strictly positive ($\min_k r_k > 5.47 \times 10^{81}$);
+    \item evaluating~\eqref{eq:final-formula} in exact rational arithmetic gives the reduced $130$-digit fraction $N_{\mathrm{GD}}/D_{\mathrm{GD}}$, whose floor-truncated value $0.3799726289794419\ldots$ exceeds $277/729$ by $+6.38216915\ldots \times 10^{-8}$.
+\end{enumerate}
+The same verification with the parameters in Table~\ref{tab:bounds} proves the companion bounds for B\"ungener--Kaufmann's $c_{\mathrm{CL}} = 41209/1500$ (giving a reduced $110$-digit fraction $0.3799726268988438\ldots$, $\min_k r_k > 7.86 \times 10^{65}$), Ackerman's $c_{\mathrm{CL}} = 29$ ($0.3799726117999288\ldots$), and the elementary $c_{\mathrm{CL}} = 64$ ($0.3799725659686057\ldots$, where $r_0 = 0$ and $r_1, \dots, r_4 > 0$, so non-negativity still holds on $[0, u_0]$).
+\end{proof}
+
+\begin{remark}[Sharpness relative to the continuous ODE]
+Integrating~\eqref{eq:ode-H} numerically via $100$-digit power series at $c_{\mathrm{CL}} = 17689/648$ yields a continuous ODE optimum of $0.3799726289796297\ldots$ ($+6.38218793\ldots \times 10^{-8}$ above $277/729$ at $t_0 \approx 0.1403149$); our rational cubic Bernstein certificate captures $99.9997\%$ of this continuous gain above $277/729$. For the companion B\"ungener--Kaufmann input $c_{\mathrm{CL}} = 41209/1500$, the corresponding continuous ODE optimum is $0.3799726268999252\ldots$ ($+6.17421748\ldots \times 10^{-8}$ above $277/729$ at $t_0 \approx 0.1396903$), of which the companion certificate captures $99.9982\%$ of the gain. Moreover, coupling~\eqref{eq:int-ineq} with the differential inequality $\frac{d}{ds}\bigl((\frac{1}{2} - F(\frac{1-s}{2}))/\sqrt{s}\bigr) \ge 0$ coming from~\cite[Theorem~1]{AFMLS12} does not raise the continuous ceiling further in either case, because the stitched extremal $\min\bigl(u_{\mathrm{ODE}}(s), \frac{5}{9}\sqrt{s}\bigr)/\sqrt{s}$ is already non-decreasing on $[0, 1/9]$.
+\end{remark}
+
+\section{Machine-Checked Verification and Exact Scope}\label{sec:formal}
+
+To eliminate floating-point rounding or transcription errors in the large-integer Bernstein certificates and final rational arithmetic, we provide two independent standalone verifiers alongside this manuscript:
+\begin{itemize}[leftmargin=2em]
+    \item \texttt{lean/RectilinearLower2026.lean}: a standalone zero-import Lean~4.35.0 file (no \texttt{sorry}, no \texttt{native\_decide}) compiling with zero errors, zero warnings, and standard core axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound});
+    \item \texttt{scripts/verify\_lower\_bound.py}: an exact rational verifier using Python's standard library \texttt{fractions.Fraction} and exact floor-truncated decimal formatting (with zero \texttt{assert} statements, remaining fully enforced under \texttt{PYTHONOPTIMIZE=1}), including six negative-control tamper tests confirming rejection of invalid cube-root bounds, invalid Bernstein polynomials, out-of-domain cutoffs, tampered endpoint values, inflated totals, and wrong tail polynomial coefficients.
+\end{itemize}
+
+\paragraph{Explicit boundary of formal verification.}
+The Lean~4.35.0 file formally checks: (a) universal finite-$n$ discrete Abel summation over \texttt{List Int}, together with standalone integer arithmetic update identities matching the single-collinearity flip equations (not linked to point sets); (b) pure kernel \texttt{rfl} verification of the pairwise and central-band identities (including $k=-1$) on five concrete non-convex general-position integer point sets of sizes $n = 6,7,8,9,10$; (c) the cube-root bounds $C_{\mathrm{rat}}^3 \ge c_{\mathrm{CL}}$; (d) universal integer Bernstein positivity of the cleared-denominator integer polynomials for $P(u) > 0$ and $R(u) \ge 0$ for all $\alpha, \beta \in \Z_{\ge 0}$; and (e) exact rational evaluations of $P(u_0)$, domain checks $9(p/q)^6 \le 1$, exact reduced fractions in~\eqref{eq:final-formula}, $16$-digit floor-truncated decimal lower bounds, and strict inequalities $> 277/729$ for all four rows of Table~\ref{tab:bounds}. The general-$n$ convex base cases, continuous-motion homotopy, odd-$n$ Helly selection and bounded convergence, evaluation of the $\Z[\alpha,\beta]$ polynomial identities in $\R[\alpha,\beta]$, ODE comparison (Lemma~\ref{lem:comp}), and citations of published theorems (\cite{AAHSW98,Wagner08,AFMLS12,Ack19,BK24,BFKP26}) are established in Sections~\ref{sec:band}--\ref{sec:bernstein} of this paper and are not formalized inside Lean.
+
+{\small
+\begin{thebibliography}{16}
+\setlength{\itemsep}{2pt}
+
+\bibitem{ABFMLS08}
+B.~M. \'Abrego, J.~Balogh, S.~Fern\'andez-Merchant, J.~Lea\~nos, and G.~Salazar,
+\emph{An extended lower bound on the number of $(\le k)$-edges to generalized configurations of points and the pseudolinear crossing number of $K_n$},
+J.\ Combin.\ Theory Ser.\ A \textbf{115} (2008), 1257--1264.
+
+\bibitem{AFMLS12}
+B.~M. \'Abrego, M.~Cetina, S.~Fern\'andez-Merchant, J.~Lea\~nos, and G.~Salazar,
+\emph{On $(\le k)$-edges, crossings, and halving lines of geometric drawings of $K_n$},
+Discrete Comput.\ Geom.\ \textbf{48} (2012), 192--215.
+
+\bibitem{AFM05}
+B.~M. \'Abrego and S.~Fern\'andez-Merchant,
+\emph{A lower bound for the rectilinear crossing number},
+Graphs Combin.\ \textbf{21} (2005), 293--300.
+
+\bibitem{Ack19}
+E.~Ackerman,
+\emph{On topological graphs with at most four crossings per edge},
+Comput.\ Geom.\ \textbf{85} (2019), 101574.
+
+\bibitem{ADFGHT20}
+O.~Aichholzer, F.~Duque, R.~Fabila-Monroy, O.~E. Garc\'ia-Quintero, and C.~Hidalgo-Toscano,
+\emph{An ongoing project to improve the rectilinear and the pseudolinear crossing constants},
+J.\ Graph Algorithms Appl.\ \textbf{24} (2020), 421--432.
+
+\bibitem{AGOR07}
+O.~Aichholzer, J.~Garc\'ia, D.~Orden, and P.~A. Ramos,
+\emph{New lower bounds for the number of $(\le k)$-edges and the rectilinear crossing number of $K_n$},
+Discrete Comput.\ Geom.\ \textbf{38} (2007), 1--14.
+
+\bibitem{ACNS82}
+M.~Ajtai, V.~Chv\'atal, M.~M. Newborn, and E.~Szemer\'edi,
+\emph{Crossing-free subgraphs},
+Ann.\ Discrete Math.\ \textbf{12} (1982), 9--12.
+
+\bibitem{AAHSW98}
+A.~Andrzejak, B.~Aronov, S.~Har-Peled, R.~Seidel, and E.~Welzl,
+\emph{Results on $k$-sets and $j$-facets via continuous motion},
+in Proc.\ 14th Annu.\ Sympos.\ Comput.\ Geom.\ (SoCG 1998), ACM, pp.~192--199.
+
+\bibitem{BS06}
+J.~Balogh and G.~Salazar,
+\emph{$k$-sets, convex quadrilaterals, and the rectilinear crossing number of $K_n$},
+Discrete Comput.\ Geom.\ \textbf{35} (2006), 671--690.
+
+\bibitem{BFKP26}
+A.~B\"ungener, J.~Franz, M.~Kaufmann, and M.~Pfister,
+\emph{A first view on the density of 5-planar graphs},
+in Proc.\ 34th Int.\ Sympos.\ Graph Drawing and Network Visualization (GD 2026), LIPIcs \textbf{396}, Schloss Dagstuhl, 2026, pp.~33:1--33:17; arXiv:2505.24364v2.
+
+\bibitem{BK24}
+A.~B\"ungener and M.~Kaufmann,
+\emph{Improving the Crossing Lemma by characterizing dense 2-planar and 3-planar graphs},
+J.\ Graph Algorithms Appl.\ \textbf{29} (2026), no.~3, 143--174; arXiv:2409.01733v2.
+
+\bibitem{Dey98}
+T.~K. Dey,
+\emph{Improved bounds for planar $k$-sets and related problems},
+Discrete Comput.\ Geom.\ \textbf{19} (1998), 373--382.
+
+\bibitem{Lei84}
+F.~T. Leighton,
+\emph{New lower bound techniques for VLSI},
+Math.\ Systems Theory \textbf{17} (1984), 47--70.
+
+\bibitem{LVWW04}
+L.~Lov\'asz, K.~Vesztergombi, U.~Wagner, and E.~Welzl,
+\emph{Convex quadrilaterals and $k$-sets},
+in \emph{Towards a Theory of Geometric Graphs}, Contemp.\ Math.\ \textbf{342}, AMS, 2004, pp.~139--148.
+
+\bibitem{SW94}
+E.~R. Scheinerman and H.~S. Wilf,
+\emph{The rectilinear crossing number of a complete graph and Sylvester's ``four point problem'' of geometric probability},
+Amer.\ Math.\ Monthly \textbf{101} (1994), 939--943.
+
+\bibitem{Wagner08}
+U.~Wagner,
+\emph{$k$-Sets and $k$-Facets},
+in \emph{Surveys on Discrete and Computational Geometry}, Contemp.\ Math.\ \textbf{453}, AMS, 2008, pp.~443--513.
+
+\end{thebibliography}
+}
+
+\end{document}
